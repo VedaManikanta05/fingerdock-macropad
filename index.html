@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FingerDock: a macro pad on the edge of your screen</title>
+<meta name="description" content="FingerDock is a free sidebar macro pad for Windows. Hover the edge of your screen for window snapping, app launching, media keys, text snippets and more.">
+<link rel="icon" href="fingerdock.ico">
+<style>
+@font-face{font-family:"Bricolage Grotesque Variable";src:url(docs/fonts/bricolage-grotesque.woff2) format("woff2-variations");font-weight:200 800;font-stretch:75% 100%;font-display:swap}
+@font-face{font-family:"Figtree Variable";src:url(docs/fonts/figtree.woff2) format("woff2-variations");font-weight:300 900;font-display:swap}
+:root{
+  --paper:#EEF0F4; --ink:#17181D; --soft:#5B6070; --line:#D5D9E2;
+  --panel:#1B1C21; --tile:#2A2C34; --tilehov:#363A46; --ptext:#EDEEF2; --psub:#8E94A1;
+  --blue:#4C8DFF; --green:#3DDC97; --pink:#FF5C7A; --amber:#FFB547;
+  --display:"Bricolage Grotesque Variable","Segoe UI",system-ui,sans-serif;
+  --body:"Figtree Variable","Segoe UI",system-ui,sans-serif;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--paper);color:var(--ink);font:17px/1.6 var(--body);-webkit-font-smoothing:antialiased}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px;border-radius:6px}
+.wrap{max-width:1180px;margin:0 auto;padding:0 28px}
+
+/* header */
+header.top{display:flex;align-items:center;gap:14px;padding:22px 0}
+.brand{display:flex;align-items:center;gap:10px;font:700 19px var(--display);text-decoration:none}
+.brand i{width:30px;height:30px;border-radius:9px;background:var(--panel);display:grid;place-items:center}
+.brand i:after{content:"";width:4px;height:15px;border-radius:3px;background:var(--ptext)}
+header.top nav{margin-left:auto;display:flex;gap:22px;font-size:15px}
+header.top nav a{text-decoration:none;color:var(--soft)}
+header.top nav a:hover{color:var(--ink)}
+
+/* hero */
+.intro{display:grid;grid-template-columns:1.25fr .9fr;gap:40px;align-items:end;padding:34px 0 34px}
+h1{font:800 clamp(44px,6.4vw,84px)/.95 var(--display);letter-spacing:-.035em;margin:0;font-stretch:88%}
+.intro p{margin:0 0 22px;color:var(--soft);font-size:18px;max-width:34em}
+.cta{display:flex;gap:12px;flex-wrap:wrap;align-items:center}
+.btn{display:inline-flex;align-items:center;gap:10px;padding:14px 22px;border-radius:14px;font:600 16px var(--body);text-decoration:none;border:0;cursor:pointer}
+.btn.primary{background:var(--ink);color:#fff}
+.btn.primary:hover{background:#2c2e37}
+.btn.ghost{color:var(--ink);box-shadow:inset 0 0 0 1.5px var(--line)}
+.btn.ghost:hover{box-shadow:inset 0 0 0 1.5px var(--ink)}
+.btn svg{width:19px;height:19px}
+.meta{font-size:14px;color:var(--soft);margin-top:10px}
+
+/* desktop stage */
+.stage{position:relative;height:min(600px,74vh);min-height:470px;border-radius:22px;overflow:hidden;
+  background:radial-gradient(120% 90% at 15% 0%,#3B4C8C 0%,transparent 60%),radial-gradient(90% 90% at 100% 100%,#8A3B57 0%,transparent 60%),#262A3D;
+  user-select:none;-webkit-user-select:none;touch-action:pan-y;clip-path:inset(0 round 22px);isolation:isolate}
+.taskbar{position:absolute;left:0;right:0;bottom:0;height:44px;background:rgba(20,21,26,.72);backdrop-filter:blur(14px);display:flex;align-items:center;justify-content:center;gap:8px;color:#cfd3dd;font-size:13px}
+.taskbar span{width:28px;height:28px;border-radius:7px;background:rgba(255,255,255,.1)}
+.taskbar span.on{background:rgba(255,255,255,.22);box-shadow:inset 0 -2px 0 var(--blue)}
+.taskbar .clock{position:absolute;right:18px;width:auto;height:auto;background:none;text-align:right;line-height:1.25}
+.nowplay{position:absolute;left:16px;display:flex;align-items:center;gap:8px;opacity:0;transition:opacity .25s}
+.nowplay.show{opacity:1}
+.nowplay b{font-weight:600}
+.eq{display:flex;gap:2px;align-items:flex-end;height:14px}
+.eq i{width:3px;background:var(--pink);border-radius:2px;animation:eq 1s infinite ease-in-out}
+.eq i:nth-child(2){animation-delay:.2s}.eq i:nth-child(3){animation-delay:.45s}
+.paused .eq i{animation-play-state:paused}
+@keyframes eq{0%,100%{height:4px}50%{height:14px}}
+
+/* the window being controlled */
+.win{position:absolute;left:12%;top:11%;width:52%;height:62%;background:#F7F8FA;border-radius:12px;box-shadow:0 24px 60px rgba(0,0,0,.35);
+  transition:left .38s cubic-bezier(.2,.8,.2,1),top .38s cubic-bezier(.2,.8,.2,1),width .38s cubic-bezier(.2,.8,.2,1),height .38s cubic-bezier(.2,.8,.2,1),opacity .3s,transform .3s,border-radius .3s;
+  display:flex;flex-direction:column;overflow:hidden;color:#20222A}
+.win.min{transform:translateY(120%) scale(.6);opacity:0}
+.win.see{opacity:.55}
+.win .bar{height:38px;white-space:nowrap;display:flex;align-items:center;padding:0 14px;gap:10px;border-bottom:1px solid #E3E6EC;font-size:13px;font-weight:600;flex:none}
+.win .bar .dots{margin-left:auto;display:flex;gap:14px;color:#80869A}
+.win .pinbadge{display:none;align-items:center;gap:5px;background:#FFF2D9;color:#9A5B00;font-size:12px;padding:2px 8px;border-radius:20px}
+.win.pinned .pinbadge{display:inline-flex}
+.win .body{padding:18px 22px;font-size:14.5px;line-height:1.7;overflow:hidden;white-space:pre-wrap}
+.win .body .caret{display:inline-block;width:2px;height:1.1em;background:#20222A;vertical-align:-3px;animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:0}}
+.flash{position:absolute;inset:0;background:#fff;opacity:0;pointer-events:none}
+.flash.go{animation:flash .5s}
+@keyframes flash{0%{opacity:.85}100%{opacity:0}}
+.lockscreen{position:absolute;inset:0;display:none;place-items:center;background:rgba(14,15,20,.82);backdrop-filter:blur(10px);color:#fff;text-align:center;z-index:30;cursor:pointer}
+.lockscreen.show{display:grid}
+.lockscreen big{display:block;font:700 64px var(--display)}
+.vol{position:absolute;top:18px;left:50%;transform:translateX(-50%);background:rgba(27,28,33,.92);color:#fff;border-radius:12px;padding:10px 14px;display:flex;gap:10px;align-items:center;font-size:13px;opacity:0;transition:opacity .2s;z-index:25}
+.vol.show{opacity:1}
+.vol .track{width:140px;height:5px;border-radius:3px;background:#444855}
+.vol .track i{display:block;height:100%;border-radius:3px;background:var(--pink);transition:width .2s}
+
+/* FingerDock itself */
+.dock{position:absolute;top:0;left:0;z-index:20;--acc:var(--blue)}
+.handle{position:absolute;width:6px;height:64px;border-radius:4px;background:#E6E8EE;border:0;padding:0;cursor:grab;opacity:.85;transition:background .2s,width .15s}
+.handle:hover,.dock.open .handle{background:var(--acc);width:7px}
+.handle::before{content:"";position:absolute;inset:-14px -16px}
+.panel{position:absolute;width:212px;background:var(--panel);border-radius:22px;padding:12px 12px 10px;box-shadow:0 22px 50px rgba(0,0,0,.45);opacity:0;pointer-events:none;
+  transition:opacity .18s ease,transform .22s cubic-bezier(.2,.8,.2,1)}
+.dock.right .panel{transform:translateX(24px)}
+.dock.left .panel{transform:translateX(-24px)}
+.dock.open .panel{opacity:.97;transform:none;pointer-events:auto}
+.phead{display:flex;align-items:center;gap:6px;color:var(--ptext);padding:2px 4px 10px}
+.phead b{font:700 15px var(--body);flex:1;cursor:pointer;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.ib{background:none;border:0;color:var(--psub);padding:4px;border-radius:7px;cursor:pointer;display:grid}
+.ib svg{width:16px;height:16px}
+.ib.on{color:var(--acc)}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.tile{height:80px;border:0;border-radius:16px;background:var(--tile);color:var(--ptext);font:500 12px var(--body);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:7px;cursor:pointer;transition:background .12s,transform .08s}
+.tile:hover{background:var(--tilehov)}
+.tile:active{transform:scale(.96)}
+.tile svg{width:22px;height:22px;color:var(--acc)}
+.tile.red{background:#5A2330}.tile.red svg{color:#FF6B81}
+.pdots{display:flex;justify-content:center;gap:5px;padding-top:10px}
+.pdots button{width:6px;height:6px;padding:0;border:0;border-radius:4px;background:#4A4E5B;cursor:pointer;transition:width .2s,background .2s}
+.pdots button.on{width:18px;background:var(--acc)}
+.hint{position:absolute;right:30px;top:calc(50% - 10px);color:#fff;font-size:14px;display:flex;align-items:center;gap:8px;pointer-events:none;transition:opacity .4s;text-shadow:0 1px 8px rgba(0,0,0,.4)}
+.hint svg{width:18px;height:18px;animation:nudge 1.4s infinite}
+@keyframes nudge{50%{transform:translateX(5px)}}
+.hint.gone{opacity:0}
+.status{min-height:26px;margin:12px 2px 0;font-size:15px;color:var(--soft)}
+.status b{color:var(--ink);font-weight:600}
+
+/* sections */
+section{padding:84px 0 0}
+h2{font:750 clamp(30px,3.6vw,44px)/1.05 var(--display);letter-spacing:-.025em;margin:0 0 14px;font-stretch:92%}
+.lede{color:var(--soft);max-width:38em;margin:0 0 34px}
+.gestures{display:grid;grid-template-columns:repeat(3,1fr);gap:34px}
+.gestures h3{font:700 20px var(--display);margin:0 0 6px;display:flex;align-items:center;gap:10px}
+.gestures h3 i{width:12px;height:12px;border-radius:4px}
+.gestures p{margin:0;color:var(--soft)}
+.types{border-top:1.5px solid var(--ink)}
+.type{display:grid;grid-template-columns:120px 1fr 1.2fr;gap:24px;padding:18px 0;border-bottom:1px solid var(--line);align-items:baseline}
+.type b{font:700 20px var(--display)}
+.type p{margin:0;color:var(--soft)}
+.type code{font:14px/1.5 ui-monospace,"Cascadia Code",Consolas,monospace;background:#fff;border-radius:8px;padding:8px 12px;overflow-x:auto;white-space:nowrap;display:block}
+.editor{display:grid;grid-template-columns:.8fr 1.6fr;gap:44px;align-items:center}
+.editor ul{padding:0;margin:0;list-style:none}
+.editor li{padding:10px 0;border-bottom:1px solid var(--line);color:var(--soft)}
+.editor li b{color:var(--ink);font-weight:600}
+.shot{border-radius:16px;overflow:hidden;box-shadow:0 30px 70px rgba(23,24,29,.25);background:var(--panel)}
+.shot img{display:block;width:100%;height:auto}
+.steps{counter-reset:s;display:grid;grid-template-columns:repeat(3,1fr);gap:22px;padding:0;margin:0;list-style:none}
+.steps li{counter-increment:s;background:#fff;border-radius:18px;padding:24px}
+.steps li::before{content:counter(s);display:grid;place-items:center;width:34px;height:34px;border-radius:10px;background:var(--ink);color:#fff;font:700 16px var(--display);margin-bottom:14px}
+.steps b{display:block;font:700 19px var(--display);margin-bottom:6px}
+.steps p{margin:0;color:var(--soft);font-size:15.5px}
+.steps code{font:13.5px ui-monospace,Consolas,monospace;background:var(--paper);padding:1px 6px;border-radius:5px}
+.note{margin:22px 0 0;font-size:15px;color:var(--soft);max-width:52em}
+.final{margin:84px 0 0;background:var(--panel);color:var(--ptext);border-radius:26px;padding:48px;display:flex;align-items:center;gap:30px;flex-wrap:wrap}
+.final h2{color:#fff;margin:0;flex:1;min-width:260px}
+.final .btn.primary{background:#fff;color:var(--ink)}
+.final .btn.ghost{color:#fff;box-shadow:inset 0 0 0 1.5px #4A4E5B}
+footer{padding:34px 0 48px;color:var(--soft);font-size:14px;display:flex;gap:20px;flex-wrap:wrap}
+
+@media (max-width:900px){
+  .intro,.editor{grid-template-columns:1fr}
+  .gestures,.steps{grid-template-columns:1fr}
+  .type{grid-template-columns:1fr;gap:6px}
+  header.top nav{display:none}
+  .win{left:6%;width:70%}
+  .win .bar .dots{display:none}
+  .hint{right:22px;max-width:150px;text-align:right}
+  .final{padding:32px}
+}
+@media (prefers-reduced-motion:reduce){
+  *{animation:none!important;transition:none!important}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <a class="brand" href="#"><i></i>FingerDock</a>
+    <nav>
+      <a href="#how">How it works</a>
+      <a href="#buttons">Buttons</a>
+      <a href="#editor">Editor</a>
+      <a href="#install">Install</a>
+      <a href="https://github.com/VedaManikanta05/fingerdock-macropad">GitHub</a>
+    </nav>
+  </header>
+
+  <div class="intro">
+    <h1>A macro pad that lives on the edge of your screen.</h1>
+    <div>
+      <p>FingerDock is a free sidebar for Windows. Touch the thin handle at the screen edge and a pad of buttons slides out: snap windows, open apps, control media, mute your mic or type a snippet. It never steals focus, so every button acts on the window you were using.</p>
+      <div class="cta">
+        <a class="btn primary" href="https://github.com/VedaManikanta05/fingerdock-macropad/releases/latest/download/FingerDock.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg>Download for Windows</a>
+        <a class="btn ghost" href="#install">How to install</a>
+      </div>
+      <div class="meta">Version 2.0 for Windows 10 and 11. Free, no installer.</div>
+    </div>
+  </div>
+
+  <div class="stage" id="stage" aria-label="Interactive FingerDock demo">
+    <div class="win" id="win">
+      <div class="bar">Meeting notes.txt<span class="pinbadge"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg> Always on top</span><span class="dots"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M5 12h14" /></svg> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="13" height="13"><rect width="18" height="18" x="3" y="3" rx="2" /></svg> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M18 6 6 18" /> <path d="m6 6 12 12" /></svg></span></div>
+      <div class="body" id="doc">Agenda for Thursday
+- Review the prototype feedback
+- Decide on the launch date
+- </div>
+    </div>
+    <div class="vol" id="vol"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="16" height="16"><path d="M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z" /> <path d="M16 9a5 5 0 0 1 0 6" /> <path d="M19.364 18.364a9 9 0 0 0 0-12.728" /></svg><span class="track"><i id="volbar" style="width:60%"></i></span><span id="volnum">60</span></div>
+    <div class="flash" id="flash"></div>
+    <div class="hint" id="hint"><span id="hinttext">Hover the handle at the edge</span> <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14" /> <path d="m12 5 7 7-7 7" /></svg></div>
+    <div class="dock right" id="dock">
+      <button class="handle" id="handle" aria-label="FingerDock handle: hover to peek, click to pin, drag to move" aria-expanded="false"></button>
+      <div class="panel" id="panel" role="group" aria-label="FingerDock panel">
+        <div class="phead"><b id="pname" title="Next page">Windows</b><button class="ib" id="pinbtn" aria-label="Keep panel open" aria-pressed="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" width="14" height="14"><path d="M12 17v5" /> <path d="M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z" /></svg></button><button class="ib" id="gear" aria-label="Settings"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915" /> <circle cx="12" cy="12" r="3" /></svg></button></div>
+        <div class="grid" id="grid"></div>
+        <div class="pdots" id="pdots"></div>
+      </div>
+    </div>
+    <div class="taskbar"><div class="nowplay paused" id="np"><span class="eq"><i></i><i></i><i></i></span><b>Lo-fi focus</b> <span id="npstate">paused</span></div><span></span><span class="on"></span><span></span><span></span><span></span><span class="clock" id="clock"></span></div>
+    <div class="lockscreen" id="lock" role="button" tabindex="-1" aria-label="Click to unlock"><div><big id="lockclock"></big>Locked by FingerDock. Click to unlock.</div></div>
+  </div>
+  <div class="status" id="status" aria-live="polite">Try it: hover the handle on the right edge, then click a button. Scroll over the panel to change page, or drag the handle to the other side.</div>
+
+  <section id="how">
+    <h2>Out of the way until you reach for it</h2>
+    <p class="lede">The handle is a 6-pixel pill on the edge of your screen. It hides itself during full-screen video and games.</p>
+    <div class="gestures">
+      <div><h3><i style="background:var(--blue)"></i>Peek</h3><p>Move the mouse onto the handle and the panel slides out. Move away and it slides back.</p></div>
+      <div><h3><i style="background:var(--green)"></i>Pin</h3><p>Click the handle, or press Ctrl+Alt+M, to keep the panel open while you work through several buttons.</p></div>
+      <div><h3><i style="background:var(--pink)"></i>Move</h3><p>Drag the handle up or down the edge, or across the middle of the screen to dock on the other side. It works across monitors.</p></div>
+    </div>
+  </section>
+
+  <section id="buttons">
+    <h2>Six kinds of button</h2>
+    <p class="lede">Every button is one line in <code>fingerdock.ini</code>: an icon, a label, a type and a value. Save the file and the pad reloads itself. Group buttons into as many pages as you like, each with its own colour.</p>
+    <div class="types">
+      <div class="type"><b>send</b><p>Press a key combination in the active window.</p><code>dockleft | Snap Left | send | #{Left}</code></div>
+      <div class="type"><b>app</b><p>Open an app, or bring it to the front. Press again to cycle its windows.</p><code>globe | Browser | app | chrome.exe</code></div>
+      <div class="type"><b>run</b><p>Open a website, file, folder or Windows setting.</p><code>settings | Display | run | ms-settings:display</code></div>
+      <div class="type"><b>text</b><p>Type a snippet, with line breaks.</p><code>send | Quick Reply | text | Thanks!\nBest regards</code></div>
+      <div class="type"><b>multi</b><p>Chain several steps with pauses in between.</p><code>copy | Copy All | multi | send: ^a &gt;&gt; sleep: 100 &gt;&gt; send: ^c</code></div>
+      <div class="type"><b>cmd</b><p>Built-ins: mute the mic system-wide, keep a window on top, make it see-through, lock the PC, switch pages.</p><code>mic | Mic | cmd | micmute</code></div>
+    </div>
+  </section>
+
+  <section id="editor">
+    <div class="editor">
+      <div>
+        <h2>Or set it up without typing</h2>
+        <p class="lede" style="margin-bottom:18px">Right-click the panel and choose Customize. The editor opens in a clean browser window and saves straight back to FingerDock.</p>
+        <ul>
+          <li><b>Your installed apps</b>, with their real logos, ready to drop onto a button</li>
+          <li><b>Layouts</b> from a 1×4 strip to a 3×4 grid</li>
+          <li><b>Themes</b> including Midnight, Nord, OLED and Light</li>
+          <li><b>A live preview</b> of the real panel as you edit</li>
+          <li><b>A hotkey recorder</b> for every button</li>
+        </ul>
+      </div>
+      <div class="shot"><img src="docs/demo.gif" width="800" height="475" alt="The FingerDock Editor switching pages, layouts and themes with a live preview of the panel" loading="lazy"></div>
+    </div>
+  </section>
+
+  <section id="install">
+    <h2>Install in a minute</h2>
+    <p class="lede">No installer and no admin rights. FingerDock runs from any folder.</p>
+    <ol class="steps">
+      <li><b>Download and unzip</b><p>Get <code>FingerDock.zip</code> and extract it to a folder you'll keep, such as Documents.</p></li>
+      <li><b>Run FingerDock.exe</b><p>The handle appears on the screen edge and an icon appears in the system tray. Keep the files together in their folder.</p></li>
+      <li><b>Start it with Windows</b><p>Press Win+R, type <code>shell:startup</code>, and put a shortcut to FingerDock.exe in that folder.</p></li>
+    </ol>
+    <p class="note">FingerDock isn't code-signed, so Windows SmartScreen may warn you the first time. Choose <b>More info</b>, then <b>Run anyway</b>. If you'd rather run the source, install <a href="https://www.autohotkey.com">AutoHotkey v2</a> and double-click <code>FingerDock.ahk</code> from the <a href="https://github.com/VedaManikanta05/fingerdock-macropad/archive/refs/heads/main.zip">source download</a>.</p>
+  </section>
+
+  <div class="final">
+    <h2>Give your screen edge something to do.</h2>
+    <a class="btn primary" href="https://github.com/VedaManikanta05/fingerdock-macropad/releases/latest/download/FingerDock.zip"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 15V3" /> <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /> <path d="m7 10 5 5 5-5" /></svg>Download FingerDock</a>
+    <a class="btn ghost" href="docs/FingerDock%20-%20User%20Manual.pdf">Read the manual</a>
+  </div>
+
+  <footer>
+    <span>FingerDock by VedaManikanta05</span>
+    <a href="https://github.com/VedaManikanta05/fingerdock-macropad">Source on GitHub</a>
+    <a href="https://github.com/VedaManikanta05/fingerdock-macropad/releases">All releases</a>
+    <a href="docs/FingerDock%20-%20User%20Manual.pdf">User manual (PDF)</a>
+  </footer>
+</div>
+
+<script>
+const I = {"panel-left": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M9 3v18\" />", "panel-right": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M15 3v18\" />", "maximize-2": "<path d=\"M15 3h6v6\" /> <path d=\"m21 3-7 7\" /> <path d=\"m3 21 7-7\" /> <path d=\"M9 21H3v-6\" />", "minimize-2": "<path d=\"m14 10 7-7\" /> <path d=\"M20 10h-6V4\" /> <path d=\"m3 21 7-7\" /> <path d=\"M4 14h6v6\" />", "scan": "<path d=\"M3 7V5a2 2 0 0 1 2-2h2\" /> <path d=\"M17 3h2a2 2 0 0 1 2 2v2\" /> <path d=\"M21 17v2a2 2 0 0 1-2 2h-2\" /> <path d=\"M7 21H5a2 2 0 0 1-2-2v-2\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "mic": "<path d=\"M12 19v3\" /> <path d=\"M19 10v2a7 7 0 0 1-14 0v-2\" /> <rect x=\"9\" y=\"2\" width=\"6\" height=\"13\" rx=\"3\" />", "mic-off": "<path d=\"M12 19v3\" /> <path d=\"M15 9.34V5a3 3 0 0 0-5.68-1.33\" /> <path d=\"M16.95 16.95A7 7 0 0 1 5 12v-2\" /> <path d=\"M18.89 13.23A7 7 0 0 0 19 12v-2\" /> <path d=\"m2 2 20 20\" /> <path d=\"M9 9v3a3 3 0 0 0 5.12 2.12\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" /> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />", "skip-forward": "<path d=\"M21 4v16\" /> <path d=\"M6.029 4.285A2 2 0 0 0 3 6v12a2 2 0 0 0 3.029 1.715l9.997-5.998a2 2 0 0 0 .003-3.432z\" />", "volume-1": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" />", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\" /> <path d=\"M16 9a5 5 0 0 1 0 6\" /> <path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\" />", "volume-x": "<path d=\"M11 4.702a.7.7 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.7.7 0 0 0 11 19.298z\" /> <path d=\"m16.5 14.5 5-5\" /> <path d=\"m16.5 9.5 5 5\" />", "pin": "<path d=\"M12 17v5\" /> <path d=\"M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V16a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V7a1 1 0 0 1 1-1 2 2 0 0 0 0-4H8a2 2 0 0 0 0 4 1 1 0 0 1 1 1z\" />", "send": "<path d=\"M10.03 15.76a3 3 0 0 0-1.8-1.8l-5.71-2.08a1 1 0 0 1 .1-1.8l17-7a1 1 0 0 1 1.3 1.3l-7 17a1 1 0 0 1-1.86-.04z\" /> <path d=\"M20.7 3.3 9.34 14.66\" />", "crop": "<path d=\"M6 2v14a2 2 0 0 0 2 2h14\" /> <path d=\"M18 22V8a2 2 0 0 0-2-2H2\" />", "clipboard-paste": "<path d=\"M12 14h8\" /> <path d=\"M16 4h2a2 2 0 0 1 2 2v2.37\" /> <path d=\"m17 17 3-3-3-3\" /> <path d=\"M8 4H6a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-.37\" /> <rect x=\"8\" y=\"2\" width=\"8\" height=\"4\" rx=\"1\" />", "layout-grid": "<rect width=\"7\" height=\"7\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"14\" y=\"14\" rx=\"1\" /> <rect width=\"7\" height=\"7\" x=\"3\" y=\"14\" rx=\"1\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "globe": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"M12 2a14.5 14.5 0 0 0 0 20 14.5 14.5 0 0 0 0-20\" /> <path d=\"M2 12h20\" />", "folder": "<path d=\"M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2Z\" />", "mail": "<path d=\"m22 7-8.991 5.727a2 2 0 0 1-2.009 0L2 7\" /> <rect x=\"2\" y=\"4\" width=\"20\" height=\"16\" rx=\"2\" />", "terminal": "<path d=\"M12 19h8\" /> <path d=\"m4 17 6-6-6-6\" />", "message-circle": "<path d=\"M2.992 16.342a2 2 0 0 1 .094 1.167l-1.065 3.29a1 1 0 0 0 1.236 1.168l3.413-.998a2 2 0 0 1 1.099.092 10 10 0 1 0-4.777-4.719\" />", "music": "<path d=\"M21 16V3a1 1 0 0 0-1.28-.96l-10 2.917a1 1 0 0 0-.72.96V19\" /> <circle cx=\"18\" cy=\"16\" r=\"3\" /> <circle cx=\"6\" cy=\"19\" r=\"3\" />"};
+const svg = n => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${I[n]}</svg>`;
+const $ = id => document.getElementById(id);
+const stage = $('stage'), dock = $('dock'), handle = $('handle'), panel = $('panel'), win = $('win');
+
+const PAGES = [
+  {name:'Windows', acc:'#4C8DFF', keys:[['panel-left','Snap Left','snapL'],['panel-right','Snap Right','snapR'],['maximize-2','Maximize','max'],['minimize-2','Minimize','min'],['scan','Center','center'],['eye','See-through','see']]},
+  {name:'Media', acc:'#FF5C7A', keys:[['mic','Mic','mic'],['play','Play/Pause','play'],['skip-forward','Next Track','next'],['volume-1','Vol −','vdown'],['volume-2','Vol +','vup'],['volume-x','Mute','mute']]},
+  {name:'Productivity', acc:'#FFB547', keys:[['pin','Pin Window','pin'],['send','Quick Reply','reply'],['crop','Screenshot','shot'],['clipboard-paste','Clipboard','clip'],['layout-grid','Task View','tasks'],['lock','Lock PC','lock']]},
+  {name:'Apps', acc:'#3DDC97', keys:[['globe','Browser','app:Browser'],['folder','Files','app:File Explorer'],['mail','Mail','app:Mail'],['terminal','Terminal','app:Terminal'],['message-circle','Chat','app:Chat'],['music','Music','app:Music']]},
+];
+let page = 0, pinned = false, open = false, side = 'right', y = null, closeT = null, openT = null;
+let vol = 60, muted = false, playing = false, micOff = false, see = false, onTop = false, snapped = 'float';
+
+function status(html){ $('status').innerHTML = html; }
+function render(){
+  const p = PAGES[page];
+  dock.style.setProperty('--acc', p.acc);
+  $('pname').textContent = p.name;
+  $('grid').innerHTML = p.keys.map(([ic,l,a],i) => `<button class="tile ${a==='mic'&&micOff?'red':''}" data-a="${a}">${svg(a==='mic'&&micOff?'mic-off':a==='play'&&playing?'pause':ic)}<span>${l}</span></button>`).join('');
+  $('pdots').innerHTML = PAGES.map((q,i)=>`<button class="${i===page?'on':''}" data-p="${i}" aria-label="Page ${i+1}: ${q.name}"></button>`).join('');
+}
+function place(){
+  const r = stage.getBoundingClientRect(), H = r.height - 44;
+  if (y === null) y = H/2;
+  y = Math.max(40, Math.min(H-40, y));
+  const ph = panel.offsetHeight || 320;
+  const py = Math.max(10, Math.min(H - ph - 10, y - ph/2));
+  if (side === 'right'){ handle.style.left = (r.width - 9) + 'px'; panel.style.left = (r.width - 212 - 22) + 'px'; }
+  else { handle.style.left = '3px'; panel.style.left = '22px'; }
+  handle.style.top = (y - 32) + 'px'; panel.style.top = py + 'px';
+  dock.className = 'dock ' + side + (open ? ' open' : '');
+}
+function setOpen(v){ open = v; handle.setAttribute('aria-expanded', v); place(); if (v) $('hint').classList.add('gone'); }
+function setPin(v){ pinned = v; $('pinbtn').classList.toggle('on', v); $('pinbtn').setAttribute('aria-pressed', v); setOpen(v || open); }
+function peek(){ clearTimeout(closeT); clearTimeout(openT); if (!open) openT = setTimeout(() => setOpen(true), 120); }
+function leave(){ clearTimeout(openT); if (!pinned) { clearTimeout(closeT); closeT = setTimeout(() => setOpen(false), 450); } }
+
+[handle, panel].forEach(el => { el.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') peek(); }); el.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') leave(); }); });
+
+// drag handle: up/down the edge, or across the middle to switch side
+let drag = null;
+handle.addEventListener('pointerdown', e => { drag = {x:e.clientX, y:e.clientY, moved:false}; handle.setPointerCapture(e.pointerId); });
+handle.addEventListener('pointermove', e => {
+  if (!drag) return;
+  if (Math.abs(e.clientY - drag.y) + Math.abs(e.clientX - drag.x) > 6) drag.moved = true;
+  if (!drag.moved) return;
+  const r = stage.getBoundingClientRect();
+  y = e.clientY - r.top; handle.style.cursor = 'grabbing';
+  if (open && !pinned) setOpen(false);
+  const ns = (e.clientX - r.left) < r.width/2 ? 'left' : 'right';
+  if (ns !== side) { side = ns; }
+  handle.style.left = Math.max(3, Math.min(r.width - 9, e.clientX - r.left - 3)) + 'px';
+  handle.style.top = (y - 32) + 'px';
+});
+handle.addEventListener('pointerup', e => {
+  if (!drag) return;
+  const moved = drag.moved; drag = null; handle.style.cursor = '';
+  if (moved) { place(); status(`Docked on the <b>${side}</b> edge. FingerDock remembers where you leave it.`); $('hint').classList.add('gone'); }
+  else { setPin(!pinned); status(pinned ? '<b>Pinned.</b> The panel stays open until you click the handle again.' : 'Unpinned. The panel slides away when the mouse leaves.'); }
+});
+handle.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); setPin(!pinned); } });
+$('pinbtn').onclick = () => setPin(!pinned);
+$('gear').onclick = () => status('In FingerDock the gear opens the <b>editor</b>, where you can change every button, layout and colour.');
+$('pname').onclick = () => { page = (page + 1) % PAGES.length; render(); };
+$('pdots').onclick = e => { const b = e.target.closest('button'); if (b) { page = +b.dataset.p; render(); } };
+panel.addEventListener('wheel', e => { e.preventDefault(); page = (page + (e.deltaY > 0 ? 1 : PAGES.length - 1)) % PAGES.length; render(); }, {passive:false});
+document.addEventListener('keydown', e => { if (e.ctrlKey && e.altKey && e.key.toLowerCase() === 'm') { e.preventDefault(); setPin(!pinned); } });
+
+// what each button does to the mock desktop
+const W = {float:{l:'12%',t:'11%',w:'52%',h:'62%'}, L:{l:'0',t:'0',w:'50%',h:'calc(100% - 44px)'}, R:{l:'50%',t:'0',w:'50%',h:'calc(100% - 44px)'}, max:{l:'0',t:'0',w:'100%',h:'calc(100% - 44px)'}, center:{l:'24%',t:'14%',w:'52%',h:'62%'}};
+function moveWin(k){ snapped = k; const g = W[k]; Object.assign(win.style, {left:g.l, top:g.t, width:g.w, height:g.h, borderRadius: k==='float'||k==='center' ? '12px' : '0'}); win.classList.remove('min'); }
+let volT = null;
+function showVol(){ $('volbar').style.width = (muted?0:vol)+'%'; $('volnum').textContent = muted ? 'Muted' : vol; $('vol').classList.add('show'); clearTimeout(volT); volT = setTimeout(()=>$('vol').classList.remove('show'), 1200); }
+let typing = false;
+function typeReply(){
+  if (typing) return; typing = true;
+  const doc = $('doc'), txt = "Thanks! I'll take a look and get back to you shortly.\n\nBest regards";
+  doc.textContent = ''; let i = 0;
+  const t = setInterval(() => { doc.innerHTML = txt.slice(0, ++i).replace(/&/g,'&amp;').replace(/</g,'&lt;') + '<span class="caret"></span>'; if (i >= txt.length) { clearInterval(t); typing = false; } }, 28);
+}
+function act(a){
+  if (a.startsWith('app:')) { status(`Opens <b>${a.slice(4)}</b>, or brings it to the front if it's already open. Press again to cycle its windows.`); }
+  else switch (a) {
+    case 'snapL': moveWin('L'); status('Sent <b>Win+Left</b> to the notes window: snapped to the left half.'); break;
+    case 'snapR': moveWin('R'); status('Sent <b>Win+Right</b>: snapped to the right half.'); break;
+    case 'max': moveWin(snapped==='max'?'float':'max'); status(snapped==='max' ? 'Sent <b>Win+Up</b>: maximized.' : 'Restored the window.'); break;
+    case 'min': win.classList.toggle('min'); status(win.classList.contains('min') ? 'Sent <b>Win+Down</b>: minimized. Press again to bring it back.' : 'Brought the window back.'); break;
+    case 'center': moveWin('center'); status('Centered the active window on the screen.'); break;
+    case 'see': see = !see; win.classList.toggle('see', see); status(see ? 'Made the window <b>see-through</b>. Press again to make it solid.' : 'Window is solid again.'); break;
+    case 'mic': micOff = !micOff; render(); status(micOff ? 'Microphone <b>muted</b> system-wide. The button turns red so you can see it at a glance.' : 'Microphone on.'); break;
+    case 'play': playing = !playing; $('np').classList.add('show'); $('np').classList.toggle('paused', !playing); $('npstate').textContent = playing ? 'playing' : 'paused'; render(); status(`Sent the <b>Play/Pause</b> media key: ${playing?'playing':'paused'}.`); break;
+    case 'next': $('np').classList.add('show'); $('np').querySelector('b').textContent = ['Rainy window','Night drive','Lo-fi focus'][Math.floor(Math.random()*3)]; status('Sent the <b>Next track</b> media key.'); break;
+    case 'vdown': muted=false; vol = Math.max(0, vol-6); showVol(); status('Volume down 3 steps.'); break;
+    case 'vup': muted=false; vol = Math.min(100, vol+6); showVol(); status('Volume up 3 steps.'); break;
+    case 'mute': muted = !muted; showVol(); status(muted ? 'Sound <b>muted</b>.' : 'Sound on.'); break;
+    case 'pin': onTop = !onTop; win.classList.toggle('pinned', onTop); status(onTop ? 'The notes window now stays <b>on top</b> of everything.' : 'Always-on-top turned off.'); break;
+    case 'reply': moveWin(snapped); typeReply(); status('Typed a saved <b>text snippet</b> into the window you were using.'); break;
+    case 'shot': $('flash').classList.remove('go'); void $('flash').offsetWidth; $('flash').classList.add('go'); status('Sent <b>Win+Shift+S</b> to open the screenshot tool.'); break;
+    case 'clip': status('Sent <b>Win+V</b> to open clipboard history.'); break;
+    case 'tasks': status('Sent <b>Win+Tab</b> to open Task View.'); break;
+    case 'lock': $('lockclock').textContent = clockText(); $('lock').classList.add('show'); setPin(false); setOpen(false); status('Locked the PC.'); break;
+  }
+}
+$('grid').addEventListener('click', e => { const b = e.target.closest('.tile'); if (!b) return; act(b.dataset.a);
+  if (!pinned && b.dataset.a.startsWith('app:')) setTimeout(() => setOpen(false), 300); });
+$('lock').onclick = () => { $('lock').classList.remove('show'); status('Unlocked. Welcome back.'); };
+function clockText(){ return new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'}); }
+function tick(){ const d = new Date(); $('clock').innerHTML = clockText() + '<br>' + d.toLocaleDateString(); }
+tick(); setInterval(tick, 20000);
+addEventListener('resize', place);
+if (matchMedia('(hover: none)').matches) { $('hinttext').textContent = 'Tap the handle at the edge'; status('Try it: tap the handle on the right edge to open the panel, then tap a button. Tap the dots under the buttons to change page.'); }
+render(); place();
+</script>
+</body>
+</html>

@@ -1,0 +1,445 @@
+==============================================================
+                FINGERDOCK  -  USER MANUAL
+       Edge sidebar macro pad for Windows (AutoHotkey v2)
+==============================================================
+
+CONTENTS
+  1. Files
+  2. Starting FingerDock
+  3. Using the sidebar
+  4. Editing your keys
+  5. Action types
+  6. Icon names
+  7. Layout (2x3, 1xN, etc.)
+  8. Behaviour settings
+  9. Colours
+ 10. Hotkeys
+ 11. Adding pages
+ 12. Ready-made key examples
+ 13. Troubleshooting
+ 14. FingerDock Editor (Customize...)
+ 15. Real app logos
+
+
+--------------------------------------------------------------
+1. FILES
+--------------------------------------------------------------
+  FingerDock.ahk          The program. Double-click to start.
+  fingerdock.ini          YOUR SETTINGS. All customising is here.
+  fingerdock.state.ini    Remembers side, position and page.
+                        Created automatically - don't edit.
+
+  FingerDock Editor.html  The visual editor (see section 14).
+  editor-data.js        App list for the editor (auto-made).
+  icons\                App logos for the editor (auto-made).
+  fingerdock.backup.ini   Previous config, saved by the editor.
+
+  Keep all files in the same folder.
+  Requires AutoHotkey v2 (free): https://www.autohotkey.com
+
+
+--------------------------------------------------------------
+2. STARTING FINGERDOCK
+--------------------------------------------------------------
+  - Double-click FingerDock.ahk. A thin pill (the "handle")
+    appears on the edge of your screen.
+  - The FingerDock icon appears in the system tray (near the
+    clock). Right-click it for: Open/close panel, Dock
+    left/right, Edit config, Reload, Exit.
+
+  Start automatically with Windows:
+    1. Press Win+R, type  shell:startup  and press Enter.
+    2. Right-click FingerDock.ahk > Show more options >
+       Create shortcut.
+    3. Move that shortcut into the Startup folder.
+
+
+--------------------------------------------------------------
+3. USING THE SIDEBAR
+--------------------------------------------------------------
+  PEEK      Move the mouse onto the handle -> panel slides out.
+            Move the mouse away -> it slides back.
+  PIN       Click the handle (or the pin icon in the panel)
+            -> panel stays open. Click the handle again to close.
+  MOVE      Drag the handle up/down along the edge.
+  SWITCH    Drag the handle past the middle of the screen to
+  SIDE      dock on the other side (works across monitors).
+  PAGES     Scroll the mouse wheel over the panel, click the
+            dots at the bottom, or click the page name.
+  MENU      Right-click the handle or panel.
+  SETTINGS  Click the gear icon -> opens fingerdock.ini.
+  HOTKEY    Ctrl+Alt+M opens & pins / closes the panel.
+
+  Keys never steal focus: they act on the window you were
+  using before you clicked the pad.
+
+  The handle hides automatically during full-screen video
+  and games (see HideInFullscreen).
+
+
+--------------------------------------------------------------
+4. EDITING YOUR KEYS
+--------------------------------------------------------------
+  Open fingerdock.ini (gear icon), change it, press Ctrl+S.
+  The pad reloads itself within a second.
+
+  Each key is one line:
+
+      KeyN = icon | Label | type | value
+
+  Example:
+      Key1=globe | Browser | app | msedge.exe
+             |        |       |       |
+           icon    text on   action   what it
+                   the tile   type     does
+
+  - Leave a key empty (Key3=) for a blank slot.
+  - Lines starting with ; are comments.
+  - Save the file as UTF-8 (Notepad's default).
+
+
+--------------------------------------------------------------
+5. ACTION TYPES
+--------------------------------------------------------------
+  send   Press a key combination.
+           ^ = Ctrl    ! = Alt    + = Shift    # = Win
+         Examples:
+           #{Left}              Win+Left (snap left)
+           ^+t                  Ctrl+Shift+T
+           ^c                   Ctrl+C
+           {F5}                 F5
+           {Media_Play_Pause}   play/pause media
+           {Volume_Up 3}        volume up 3 steps
+           {Media_Next}         next track
+
+  app    Open an app, or bring it to the front if already
+         open. Press again: cycles its windows, or minimizes
+         it if there is only one.
+           app | chrome.exe
+           app | WhatsApp.exe
+         Advanced - window to look for , what to run:
+           app | ahk_class CabinetWClass , explorer.exe
+           app | OUTLOOK.EXE , outlook.exe
+         Tip: find an app's .exe name in Task Manager >
+         Details tab.
+
+  run    Open anything: program, file, folder or website.
+           run | https://mail.google.com
+           run | C:\Work\Reports
+           run | C:\Docs\Budget.xlsx
+           run | ms-settings:display
+
+  text   Type a text snippet. Use \n for a new line.
+           text | Thanks!\nBest regards
+
+  multi  Several steps in a row, separated by >>
+           multi | send: ^a >> sleep: 100 >> send: ^c
+           multi | run: notepad.exe >> sleep: 600 >> text: Hello
+
+  cmd    Built-in commands:
+           micmute      mute/unmute microphone (system-wide;
+                        tile turns red when muted)
+           pin          keep the active window always on top
+           seethrough   make active window semi-transparent
+           center       center the active window
+           lock         lock the PC
+           nextpage     go to next page
+           prevpage     go to previous page
+           page 3       jump to page 3
+           edit         open fingerdock.ini
+           reload       reload FingerDock
+           close        close the panel
+
+
+--------------------------------------------------------------
+6. ICON NAMES
+--------------------------------------------------------------
+  Windows:   dockleft dockright maximize minimize restore
+             monitor taskview back forward up down
+  Apps:      globe mail folder people chat terminal note edit
+             calculator settings home calendar music phone
+             link search code
+  Media:     mic micoff video like play pause playpause next
+             prev volume voldown volup mute
+  Tools:     crop camera paste copy cut pin pinned unpin lock
+             send save refresh close add star heart power eye
+
+  Other options:
+  - Any Segoe Fluent icon code:   U+E7F4
+  - Plain text/letter:            W   or   AB
+  - Leave empty:                  shows the label's 1st letter
+
+  Icon codes list: search "Segoe Fluent Icons font" on
+  learn.microsoft.com
+
+
+--------------------------------------------------------------
+7. LAYOUT  (2x3, 1xN, etc.)
+--------------------------------------------------------------
+  In [Settings]:
+
+  Keys=6          Keys per page (the "N")
+  Columns=2       Columns of tiles
+  TileWidth=88    Tile width in pixels
+  TileHeight=80   Tile height in pixels
+  Gap=8           Space between tiles
+  Radius=16       Corner roundness
+
+  Rows are calculated automatically: Keys / Columns.
+
+  Presets:
+    2 x 3 (default)   Keys=6  Columns=2  TileWidth=88  TileHeight=80
+    1 x 6 strip       Keys=6  Columns=1  TileWidth=110 TileHeight=64
+    1 x 8 strip       Keys=8  Columns=1  TileWidth=110 TileHeight=58
+    2 x 4             Keys=8  Columns=2  TileWidth=88  TileHeight=74
+    3 x 3             Keys=9  Columns=3  TileWidth=80  TileHeight=76
+
+  If you raise Keys, add the extra lines (Key7=, Key8=...)
+  to each [PageN] section. Missing keys show as empty slots.
+
+  For 1 column keep TileWidth at 110 or more, otherwise the
+  page name in the header gets cut off.
+
+
+--------------------------------------------------------------
+8. BEHAVIOUR SETTINGS
+--------------------------------------------------------------
+  OpenOn=hover        hover = peek on mouse-over
+                      click = open only when clicked
+  HoverDelay=120      ms before peek opens
+  CloseDelay=450      ms after mouse leaves before it closes
+  AutoClose=apps      close after pressing a key:
+                        apps   = only app/run keys
+                        always = every key
+                        never  = stay open
+  Side=right          starting side (left/right). After that,
+                      dragging the handle is remembered.
+  EdgeMargin=10       gap between panel and screen edge
+  HideInFullscreen=true   hide handle in full-screen apps
+                          (set false to always show)
+
+
+--------------------------------------------------------------
+9. COLOURS  (hex RRGGBB, no #)
+--------------------------------------------------------------
+  PanelOpacity=245    0-255 (lower = more see-through)
+  Background=1B1C21   panel
+  TileColor=2A2C34    tiles
+  TileHover=363A46    tile under the mouse
+  TextColor=EDEEF2    labels
+  SubText=8E94A1      header icons
+  HandleColor=E6E8EE  handle when idle
+
+  More look settings:
+  IconSize=22         symbol size (logos are 1.4x this)
+  LabelSize=12        label text size
+  ShowLabels=true     false = icons-only panel
+  AppLogos=true       real app logos on App/Open keys
+  HandleLength=64     length of the edge handle
+
+  Each page also has its own Accent= colour (icons, handle
+  highlight, active page dot).
+
+  Light theme example:
+    Background=F3F4F6  TileColor=FFFFFF  TileHover=E6E8EC
+    TextColor=1C1D22   SubText=6B7280    HandleColor=6B7280
+
+
+--------------------------------------------------------------
+10. HOTKEYS
+--------------------------------------------------------------
+  ToggleHotkey=^!m     Ctrl+Alt+M opens/closes the panel.
+
+  KeyHotkeys=          Optional keyboard shortcuts for keys
+                       1, 2, 3... on the CURRENT page:
+    KeyHotkeys=^!Numpad1,^!Numpad2,^!Numpad3,^!Numpad4,^!Numpad5,^!Numpad6
+
+  Hotkey symbols: ^ Ctrl   ! Alt   + Shift   # Win
+  Pick combos other apps don't already use.
+
+  MicDevice=Microphone   Part of your mic's name as shown in
+                         Settings > System > Sound > Input.
+
+
+--------------------------------------------------------------
+11. ADDING PAGES
+--------------------------------------------------------------
+  Copy a whole [PageN] block, paste it at the end, and give
+  it the next number. Numbers must be continuous:
+  Page1, Page2, Page3, Page4, Page5...
+
+    [Page5]
+    Name=Work
+    Accent=B18CFF
+    Key1=folder | Projects | run  | C:\Work\Projects
+    Key2=mail   | Gmail    | run  | https://mail.google.com
+    Key3=chat   | WhatsApp | app  | WhatsApp.exe
+    Key4=calendar | Calendar | run | https://calendar.google.com
+    Key5=
+    Key6=
+
+  Delete a page: remove its block and renumber the ones
+  after it.
+
+  Nice accent colours:
+    4C8DFF blue   3DDC97 green   FF5C7A pink   FFB547 amber
+    B18CFF purple 2EC4E6 cyan    FF8A3D orange
+
+
+--------------------------------------------------------------
+12. READY-MADE KEY EXAMPLES
+--------------------------------------------------------------
+  Windows
+    dockleft  | Snap Left    | send | #{Left}
+    maximize  | Maximize     | send | #{Up}
+    minimize  | Minimize     | send | #{Down}
+    monitor   | Other Screen | send | #+{Right}
+    taskview  | Task View    | send | #{Tab}
+    home      | Desktop      | send | #d
+    add       | New Desktop  | send | ^#d
+    close     | Close Window | send | !{F4}
+    eye       | See-through  | cmd  | seethrough
+
+  Browser
+    add       | New Tab      | send | ^t
+    refresh   | Reopen Tab   | send | ^+t
+    close     | Close Tab    | send | ^w
+
+  Editing
+    copy      | Copy         | send | ^c
+    paste     | Paste        | send | ^v
+    save      | Save         | send | ^s
+    back      | Undo         | send | ^z
+
+  Media / meetings
+    mic       | Mic          | cmd  | micmute
+    playpause | Play/Pause   | send | {Media_Play_Pause}
+    next      | Next Track   | send | {Media_Next}
+    mute      | Mute Audio   | send | {Volume_Mute}
+
+  System
+    settings  | Settings     | run  | ms-settings:
+    crop      | Screenshot   | send | #+s
+    lock      | Lock PC      | cmd  | lock
+
+  Teams (works only while Teams is the active window)
+    video     | Camera       | send | ^+o
+    like      | Raise Hand   | send | ^+k
+
+
+--------------------------------------------------------------
+13. TROUBLESHOOTING
+--------------------------------------------------------------
+  Error popup on start
+    -> Note the line number/message and Reload. Usually a typo
+       in fingerdock.ini. Undo your last edit and save.
+
+  Changes don't apply
+    -> Make sure you saved (Ctrl+S). Or tray icon > Reload.
+
+  Handle not visible
+    -> Ctrl+Alt+M to open the panel. Right-click tray icon >
+       Dock left/right to reset. Or delete
+       fingerdock.state.ini and reload.
+    -> If it vanishes with some apps: HideInFullscreen=false
+
+  A key does nothing
+    -> Shortcuts for a specific app (e.g. Teams) only work
+       while that app is the active window.
+    -> Some apps running as Administrator ignore keys from
+       normal programs. Run FingerDock.ahk as admin to fix.
+
+  App key opens a new window every time
+    -> The .exe name is wrong. Check Task Manager > Details
+       and use the exact name, e.g.  app | Spotify.exe
+
+  Mic key shows "Win+Alt+K" message
+    -> MicDevice name not found. Set MicDevice= to part of
+       your mic's name (Settings > System > Sound > Input).
+
+  Icon shows a square or the wrong symbol
+    -> Use another icon name, a U+ code, or plain text.
+
+  Exit completely
+    -> Right-click tray FingerDock icon > Exit (or right-click the
+       panel > Exit).
+
+
+--------------------------------------------------------------
+14. FINGERDOCK EDITOR  (CUSTOMIZE...)
+--------------------------------------------------------------
+  A visual editor for everything in fingerdock.ini - no typing.
+
+  OPEN IT
+    Right-click the panel (or the tray icon) > Customize...
+    FingerDock scans your installed apps (with logos) and opens
+    the editor in a clean Edge window. The gear icon on the
+    panel opens it too.
+    First run: the app scan can take a few seconds.
+
+  SAVE
+    Click Save or press Ctrl+S. No folder to pick, no pop-ups:
+    the editor sends your changes straight to FingerDock, which
+    copies the old file to fingerdock.backup.ini, writes the new
+    fingerdock.ini and reloads the pad within a second.
+    The top bar shows "Connected to FingerDock" when this works.
+    FingerDock must be running. If it isn't, the editor falls
+    back to a small download that FingerDock picks up from your
+    Downloads folder the next time it runs.
+
+  SECTIONS
+    Pages & Buttons  add/rename/reorder/delete pages, accent
+                     colour, edit every button. Drag buttons
+                     onto each other to swap them.
+    Button Library   ready-made buttons (Windows, Apps, Media,
+                     Meetings, Productivity, Browser, System)
+                     plus ALL your installed apps with logos.
+    Layout           presets (2x3, 1x6, 1x8, 3x3...), buttons
+                     per page, columns, tile size, gap, corners.
+    Appearance       themes (Dark, Midnight, OLED, Glass, Nord,
+                     Mocha, Light, Paper...), every colour,
+                     opacity, icon/label size, font, logos.
+    Behaviour        hover/click to open, delays, auto-close,
+                     side, edge gap, full-screen hiding, mic.
+    Hotkeys          record the open/close hotkey and per-
+                     button hotkeys (quick-fill Numpad/F13...).
+    Backup & Raw ini export, import, restore backup, reset,
+                     or edit the raw file directly.
+
+  BUTTON EDITOR - action types
+    Shortcut   tick Ctrl/Alt/Shift/Win, click the key box and
+               press a key (or choose a Special key). Tip:
+               Windows grabs Win-combos, so tick Win first and
+               press only the other key.
+    App        pick from your installed apps (search box) or
+               type the .exe manually.
+    Open       website, file, folder or program + quick picks.
+    Text       type the snippet; new lines are kept.
+    Multi-step add steps (shortcut, text, open, app, wait...).
+    Built-in   mic mute, pin, see-through, lock, pages...
+
+  LIVE PREVIEW (right side)
+    Shows the real panel. Click a tile to edit it, scroll or
+    click the dots to change page.
+
+  Undo / Redo: Ctrl+Z / Ctrl+Y.
+  Note: the editor rewrites fingerdock.ini in a tidy format, so
+  hand-written comments are replaced (all settings are kept).
+
+
+--------------------------------------------------------------
+15. REAL APP LOGOS
+--------------------------------------------------------------
+  App and Open buttons show the program's own full-colour
+  logo automatically - Chrome, WhatsApp, Teams, Excel files,
+  folders, websites (your browser's logo) and Store apps.
+
+  - Change a button to another app and the logo follows.
+  - If no logo is found, the symbol icon is used instead.
+  - Force the symbol: put ! before the icon name, e.g.
+        Key1=!globe | Browser | app | chrome.exe
+    (or switch off "Use the app's real logo" in the editor's
+    icon picker).
+  - Turn logos off everywhere: AppLogos=false
+
+==============================================================
