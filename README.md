@@ -73,6 +73,10 @@ docs/                     Manual (PDF and text), demo GIF and video, website fon
 
 FingerDock creates `fingerdock.state.ini`, `fingerdock.backup.ini`, `editor-apps.js`, `editor-data.js` and an `icons/` folder on each PC. They're personal to that machine, so `.gitignore` keeps them out of the repo.
 
+## Sister project
+
+Prefer a spinning ring of buttons, or a wheel that opens under your mouse? **[OrbitDock](https://github.com/VedaManikanta05/OrbitDock)** uses the same button types ([website](https://vedamanikanta05.github.io/OrbitDock/)).
+
 ## Requirements
 
 Windows 10 or 11. The release `.exe` is self-contained; the `.ahk` needs AutoHotkey v2. The editor opens in Microsoft Edge.
